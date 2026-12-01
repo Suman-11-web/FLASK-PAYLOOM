@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:440px;margin:48px auto 72px;">
+  <div class="panel">
+    <h1 style="margin:0 0 6px;font-size:1.45rem;">Merchant Admin Login</h1>
+    <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.88rem;">
+      Sign in to manage orders, products, coupons, and PayLoom webhook setup.
+    </p>
+
+    {% if using_default_password %}
+      <div class="alert alert-warning" style="font-size:0.82rem;">
+        Demo default password: <code>admin123</code> (set <code>ADMIN_PASSWORD</code> in <code>.env</code> for production).
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label for="password">Admin Password</label>
+        <input id="password" name="password" type="password" class="input" placeholder="Enter admin password" required autofocus />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

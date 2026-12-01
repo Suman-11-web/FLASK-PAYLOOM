@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Payment Approved' if approved else 'Payment Pending' }} — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="receipt-shell">
+    <div class="panel">
+      <div class="receipt-header">
+        <div class="receipt-icon {{ 'ok' if approved else 'warn' }}">
+          {{ '✓' if approved else '⏳' }}
+        </div>
+        <h1 style="margin:0 0 6px;font-size:1.65rem;">
+          {{ 'Payment Confirmed!' if approved else 'Payment Verification Pending' }}
+        </h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.94rem;">
+          {% if approved %}
+            Your PayLoom UPI payment has been verified and your order is confirmed.
+          {% else %}
+            We received your payment submission and are awaiting final confirmation.
+          {% endif %}
+        </p>
+      </div>
+
+      <table class="kv-table">
+        <tr>
+          <th>Order ID</th>
+          <td class="mono">{{ payment.order_id }}</td>
+        </tr>
+        <tr>
+          <th>PayLoom Reference</th>
+          <td class="mono">{{ payment.reference_code }}</td>
+        </tr>
+        <tr>
+          <th>Status</th>
+          <td>
+            <span class="status-badge {{ 'status-approved' if approved else 'status-pending' }}">
+              {{ payment.status }}
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <th>UTR / Transaction ID</th>
+          <td class="mono">{{ payment.utr }}</td>
+        </tr>
+        <tr>
+          <th>Verified Sender</th>
+          <td>{{ payment.sender_name }}</td>
+        </tr>
+        <tr>
+          <th>Payment App / Method</th>
+          <td>{{ payment.payment_app }}</td>
+        </tr>
+        {% if payment.customer_phone %}
+        <tr>
+          <th>Customer Phone</th>
+          <td>{{ payment.customer_phone }}</td>
+        </tr>
+        {% endif %}
+        {% if payment.shipping_address %}
+        <tr>
+          <th>Shipping Address</th>
+          <td>{{ payment.shipping_address }}</td>
+        </tr>
+        {% endif %}
+      </table>
+
+      {% if payment['items'] %}
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
+          <h3 style="margin:0 0 12px;font-size:1rem;">Items Ordered</h3>
+          {% for item in payment['items'] %}
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:0.9rem;">
+              <span>{{ item.name }} × {{ item.quantity }}</span>
+              <strong>₹{{ "{:,}".format(item.line_total or item.price) }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        {% if payment.discount_amount %}
+          <div class="summary-row" style="color:var(--success);">
+            <span>Discount ({{ payment.coupon_code }})</span>
+            <strong>−₹{{ "{:,}".format(payment.discount_amount) }}</strong>
+          </div>
+        {% endif %}
+        <div class="summary-row">
+          <span>Shipping</span>
+          <strong>{{ 'FREE' if not payment.shipping_amount else '₹' ~ payment.shipping_amount }}</strong>
+        </div>
+        <div class="summary-row total">
+          <span>Amount Paid</span>
+          <span>₹{{ "{:,}".format(payment.amount|int) }} {{ payment.currency }}</span>
+        </div>
+      </div>
+
+      <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;">
+        <button type="button" class="btn btn-dark" onclick="window.print()">🖨️ Print Invoice</button>
+        {% if payment.receipt_pdf_url %}
+          <a href="{{ payment.receipt_pdf_url }}" target="_blank" rel="noopener" class="btn btn-soft">📄 PayLoom PDF Receipt</a>
+        {% endif %}
+        <a href="{{ url_for('orders_page', q=payment.order_id) }}" class="btn btn-outline">📦 Track Order</a>
+        <a href="{{ url_for('home') }}" class="btn btn-primary" style="margin-left:auto;">Continue Shopping →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

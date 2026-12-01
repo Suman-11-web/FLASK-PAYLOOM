@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Track Your Order — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:860px;margin-top:28px;">
+  <div class="panel" style="margin-bottom:24px;">
+    <h1 style="margin:0 0 6px;font-size:1.5rem;">Track Your Order</h1>
+    <p style="margin:0 0 16px;color:var(--text-muted);font-size:0.9rem;">
+      Enter your Order ID (e.g. <code>ORD-...</code>), PayLoom Reference, UTR, phone number, or email.
+    </p>
+    <form action="{{ url_for('orders_page') }}" method="get" style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input
+        type="text"
+        name="q"
+        class="input"
+        value="{{ query_term }}"
+        placeholder="Search by Order ID, UTR, Reference, Phone or Email..."
+        style="flex:1;min-width:240px;"
+      />
+      <button type="submit" class="btn btn-primary">Track Order</button>
+    </form>
+  </div>
+
+  {% if orders %}
+    <div style="display:grid;gap:18px;">
+      {% for entry in orders %}
+        {% set o = entry.order %}
+        <div class="panel">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+            <div>
+              <div class="mono" style="font-weight:800;font-size:1rem;">{{ o.order_id }}</div>
+              <div style="font-size:0.82rem;color:var(--text-muted);">{{ o.title }} · {{ o.created_at }}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="status-badge {{ 'status-approved' if o.status == 'APPROVED' else 'status-pending' }}">
+                {{ o.status }}
+              </span>
+              <strong style="font-size:1.1rem;">₹{{ "{:,}".format(o.amount|int) }}</strong>
+            </div>
+          </div>
+
+          <div class="timeline">
+            {% for step in fulfillment_steps %}
+              <div class="timeline-step {{ 'done' if loop.index0 <= entry.step_index and o.fulfillment_status != 'CANCELLED' else '' }}">
+                <div class="timeline-dot">{{ '✓' if loop.index0 <= entry.step_index and o.fulfillment_status != 'CANCELLED' else loop.index }}</div>
+                <div class="timeline-label">{{ step }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:0.84rem;color:var(--text-muted);">
+            <span>UTR: <strong class="mono" style="color:var(--text);">{{ o.utr or '—' }}</strong></span>
+            <span>Sender: <strong style="color:var(--text);">{{ o.sender or '—' }}</strong></span>
+            <span>Ref: <strong class="mono" style="color:var(--text);">{{ o.ref or '—' }}</strong></span>
+            <a href="{{ url_for('payment_success', order_id=o.order_id, ref=o.ref) }}" style="color:var(--primary);font-weight:700;">View Receipt →</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel" style="text-align:center;padding:42px 20px;">
+      <h3 style="margin:0 0 8px;">{{ 'No matching orders found' if query_term else 'No recent orders in this session' }}</h3>
+      <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.9rem;">
+        Complete a checkout or enter an existing Order ID above to view live status and UTR details.
+      </p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Shop Now</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

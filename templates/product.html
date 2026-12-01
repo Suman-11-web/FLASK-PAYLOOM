@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="margin-top:22px;font-size:0.86rem;color:var(--text-muted);">
+    <a href="{{ url_for('home') }}" style="color:var(--primary);font-weight:600;">Shop</a> /
+    <a href="{{ url_for('home', category=product.category) }}">{{ product.category }}</a> /
+    <span>{{ product.name }}</span>
+  </div>
+
+  <div class="pdp-grid">
+    <div class="pdp-gallery">
+      <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:100%;" />
+    </div>
+
+    <div class="pdp-info">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <span class="status-badge status-info">{{ product.category }}</span>
+        {% if product.badge %}
+          <span class="status-badge status-approved">{{ product.badge }}</span>
+        {% endif %}
+        <span style="margin-left:auto;font-size:0.86rem;font-weight:700;color:#475569;">
+          ★ {{ "%.1f"|format(product.rating) }} ({{ product.review_count }} reviews)
+        </span>
+      </div>
+
+      <h1 style="margin:0 0 8px;font-size:1.75rem;letter-spacing:-0.02em;">{{ product.name }}</h1>
+      <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.98rem;">{{ product.tagline }}</p>
+
+      <div class="price-row" style="margin-bottom:16px;">
+        <span class="price-now" style="font-size:1.85rem;">₹{{ "{:,}".format(product.price) }}</span>
+        {% if product.compare_at_price > product.price %}
+          <span class="price-mrp" style="font-size:1rem;">₹{{ "{:,}".format(product.compare_at_price) }}</span>
+          <span class="price-save">Save {{ product.discount_pct }}%</span>
+        {% endif %}
+      </div>
+
+      <p style="margin:0 0 18px;color:#334155;font-size:0.94rem;">{{ product.description }}</p>
+
+      {% if product.specs %}
+        <ul class="spec-list">
+          {% for spec in product.specs %}
+            <li>{{ spec }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <label for="pdp-qty" style="font-size:0.86rem;font-weight:700;">Quantity</label>
+        <input id="pdp-qty" type="number" class="input" value="1" min="1" max="{{ [product.stock, 10]|min }}" style="width:86px;" />
+        <span style="font-size:0.84rem;color:{{ 'var(--success)' if product.stock > 0 else 'var(--danger)' }};font-weight:600;">
+          {{ 'In Stock (' ~ product.stock ~ ' available)' if product.stock > 0 else 'Out of Stock' }}
+        </span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <button type="button" class="btn btn-outline btn-lg" data-add-cart="{{ product.id }}" {{ 'disabled' if product.stock <= 0 else '' }}>
+          + Add to Cart
+        </button>
+        <button type="button" class="btn btn-primary btn-lg" data-quick-buy="{{ product.id }}" {{ 'disabled' if product.stock <= 0 else '' }}>
+          ⚡ Instant PayLoom UPI
+        </button>
+      </div>
+
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);font-size:0.82rem;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span>✓ Instant UPI UTR verification</span>
+        <span>✓ Free shipping over ₹{{ free_shipping_threshold }}</span>
+        <span>✓ Printable invoice on /p/success</span>
+      </div>
+    </div>
+  </div>
+
+  {% if related %}
+    <div class="section-header">
+      <h2>You May Also Like</h2>
+    </div>
+    <div class="product-grid">
+      {% for p in related %}
+        <article class="product-card">
+          <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-thumb">
+            <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
+          </a>
+          <div class="product-body">
+            <div class="product-meta">
+              <span>{{ p.category }}</span>
+              <span>★ {{ "%.1f"|format(p.rating) }}</span>
+            </div>
+            <a href="{{ url_for('product_detail', slug=p.slug) }}">
+              <h3 class="product-title">{{ p.name }}</h3>
+            </a>
+            <div class="price-row">
+              <span class="price-now">₹{{ "{:,}".format(p.price) }}</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm btn-block" data-add-cart="{{ p.id }}">+ Add to Cart</button>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

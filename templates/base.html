@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}{{ store_name }} — PayLoom UPI E-Commerce Starter{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="announcement-bar">
+    ⚡ Live PayLoom UPI Starter Store · Use code <code>PAYLOOM10</code> for 10% off or try the <strong>₹1 Live UPI Test Pass</strong>
+  </div>
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-mark">P</span>
+        <span>{{ store_name }}</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="{{ url_for('home') }}">Shop</a>
+        <a href="{{ url_for('orders_page') }}">Track Order</a>
+        <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+      </nav>
+
+      <form class="nav-search" action="{{ url_for('home') }}" method="get">
+        <input
+          type="search"
+          name="q"
+          value="{{ request.args.get('q', '') }}"
+          placeholder="Search headphones, keyboard..."
+          aria-label="Search products"
+        />
+      </form>
+
+      <div class="nav-actions">
+        <button type="button" id="open-cart-btn" class="cart-btn" aria-label="Open Cart">
+          <span>Cart</span>
+          <span class="cart-badge" id="nav-cart-count">{{ cart_count }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% if not payloom_configured %}
+      <div class="container" style="margin-top: 18px;">
+        <div class="alert alert-warning">
+          <strong>PayLoom API key not set yet:</strong> Copy <code>.env.example</code> to <code>.env</code> and add your <code>PAYLOOM_PUBLIC_KEY</code> to enable live UPI checkout.
+        </div>
+      </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container" style="margin-top: 18px;">
+          {% for cat, msg in messages %}
+            <div class="alert {{ 'alert-danger' if cat == 'error' else 'alert-success' }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--text);">{{ store_name }}</strong> · Full-Stack Flask + SQLite E-Commerce Starter Kit powered by
+        <a href="https://payloom.pythonanywhere.com" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 700;">PayLoom UPI</a>
+      </div>
+      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <a href="{{ url_for('home') }}">Storefront</a>
+        <a href="{{ url_for('cart_page') }}">Cart</a>
+        <a href="{{ url_for('orders_page') }}">Track Order</a>
+        <a href="{{ url_for('admin_dashboard') }}">Merchant Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping Cart">
+    <div class="drawer-head">
+      <strong style="font-size:1.05rem;">Your Cart</strong>
+      <button type="button" id="close-cart-btn" class="btn btn-outline btn-sm">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+    <div id="drawer-foot" class="drawer-foot"></div>
+  </aside>
+
+  <div id="store-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="{{ payloom_sdk_url }}"></script>
+  <script src="{{ url_for('static', filename='js/store.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

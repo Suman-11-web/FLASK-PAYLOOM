@@ -1,0 +1,21 @@
+# Environment secrets (NEVER commit real keys)
+.env
+
+# Local SQLite database
+orders.db
+*.db
+*.sqlite3
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

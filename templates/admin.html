@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Merchant Admin — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container" style="margin-top:26px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+    <div>
+      <h1 style="margin:0;font-size:1.6rem;">Merchant Admin Dashboard</h1>
+      <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">
+        Manage PayLoom orders, inventory, promo codes, and live webhook diagnostics.
+      </p>
+    </div>
+    <form action="{{ url_for('admin_logout') }}" method="post">
+      <button type="submit" class="btn btn-outline btn-sm">Sign Out</button>
+    </form>
+  </div>
+
+  {% if using_default_password %}
+    <div class="alert alert-warning" style="margin-top:16px;">
+      Security reminder: You are using the default demo password (<code>admin123</code>). Change <code>ADMIN_PASSWORD</code> in <code>.env</code> before deploying publicly.
+    </div>
+  {% endif %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span>Verified Revenue</span>
+      <strong>₹{{ "{:,}".format(stats.revenue) }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span>Approved Orders</span>
+      <strong style="color:var(--success);">{{ stats.approved_count }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span>Pending Orders</span>
+      <strong style="color:var(--warning);">{{ stats.pending_count }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span>Catalog Products</span>
+      <strong>{{ stats.product_count }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span>Webhook Events</span>
+      <strong>{{ stats.webhook_count }}</strong>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <a href="{{ url_for('admin_dashboard', tab='orders') }}" class="pill {{ 'active' if active_tab == 'orders' else '' }}">Orders ({{ orders|length }})</a>
+    <a href="{{ url_for('admin_dashboard', tab='products') }}" class="pill {{ 'active' if active_tab == 'products' else '' }}">Products ({{ products|length }})</a>
+    <a href="{{ url_for('admin_dashboard', tab='coupons') }}" class="pill {{ 'active' if active_tab == 'coupons' else '' }}">Coupons ({{ coupons|length }})</a>
+    <a href="{{ url_for('admin_dashboard', tab='setup') }}" class="pill {{ 'active' if active_tab == 'setup' else '' }}">PayLoom Setup &amp; Webhooks</a>
+  </div>
+
+  {% if active_tab == 'orders' %}
+    <div class="panel">
+      <h2 style="margin:0 0 14px;font-size:1.15rem;">Recent Orders</h2>
+      {% if orders %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Items &amp; Customer</th>
+                <th>Amount</th>
+                <th>Payment / UTR</th>
+                <th>Sender / App</th>
+                <th>Fulfillment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for o in orders %}
+                <tr>
+                  <td class="mono" style="font-weight:700;">
+                    <a href="{{ url_for('payment_success', order_id=o.order_id, ref=o.ref) }}" style="color:var(--primary);">{{ o.order_id }}</a>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">{{ o.created_at }}</div>
+                  </td>
+                  <td>
+                    <div style="font-weight:600;">{{ o.title }}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">
+                      {{ o.customer_name or o.sender or 'Guest' }}
+                      {% if o.customer_phone %} · {{ o.customer_phone }}{% endif %}
+                    </div>
+                  </td>
+                  <td><strong>₹{{ "{:,}".format(o.amount|int) }}</strong></td>
+                  <td>
+                    <span class="status-badge {{ 'status-approved' if o.status == 'APPROVED' else 'status-pending' }}">{{ o.status }}</span>
+                    <div class="mono" style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">{{ o.utr or 'No UTR yet' }}</div>
+                  </td>
+                  <td>
+                    <div>{{ o.sender or '—' }}</div>
+                    <div style="font-size:0.76rem;color:var(--text-muted);">{{ o.app or 'UPI' }}</div>
+                  </td>
+                  <td>
+                    <form action="{{ url_for('admin_update_fulfillment', order_id=o.order_id) }}" method="post" style="display:flex;gap:6px;align-items:center;">
+                      <select name="fulfillment_status" style="padding:6px 8px;font-size:0.8rem;min-width:120px;">
+                        {% for st in fulfillment_steps %}
+                          <option value="{{ st }}" {{ 'selected' if o.fulfillment_status == st else '' }}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn-outline btn-sm">Save</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);margin:0;">No orders placed yet. Test checkout on the storefront!</p>
+      {% endif %}
+    </div>
+
+  {% elif active_tab == 'products' %}
+    <div style="display:grid;gap:22px;">
+      <div class="panel">
+        <h2 style="margin:0 0 14px;font-size:1.15rem;">Catalog Inventory</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price (₹)</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in products %}
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:48px;height:36px;border-radius:6px;object-fit:cover;" />
+                      <div>
+                        <div style="font-weight:700;">{{ p.name }}</div>
+                        <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">/{{ p.slug }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ p.category }}</td>
+                  <td colspan="4">
+                    <form action="{{ url_for('admin_update_product', product_id=p.id) }}" method="post" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                      <input type="number" name="price" value="{{ p.price }}" min="1" class="input" style="width:100px;padding:6px 8px;" />
+                      <input type="number" name="stock" value="{{ p.stock }}" min="0" class="input" style="width:90px;padding:6px 8px;" />
+                      <select name="is_active" style="width:110px;padding:6px 8px;">
+                        <option value="1" {{ 'selected' if p.is_active else '' }}>Active</option>
+                        <option value="0" {{ 'selected' if not p.is_active else '' }}>Hidden</option>
+                      </select>
+                      <button type="submit" class="btn btn-dark btn-sm">Update</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <form action="{{ url_for('admin_create_product') }}" method="post" class="panel">
+        <h2 style="margin:0 0 14px;font-size:1.15rem;">Add New Product</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Product Name *</label>
+            <input name="name" type="text" class="input" placeholder="e.g. Studio USB-C Hub" required />
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <input name="category" type="text" class="input" placeholder="Accessories" value="Accessories" />
+          </div>
+          <div class="form-group">
+            <label>Sale Price (₹) *</label>
+            <input name="price" type="number" min="1" class="input" value="1499" required />
+          </div>
+          <div class="form-group">
+            <label>MRP / Compare Price (₹)</label>
+            <input name="compare_at_price" type="number" min="1" class="input" value="1999" />
+          </div>
+          <div class="form-group">
+            <label>Stock</label>
+            <input name="stock" type="number" min="0" class="input" value="25" />
+          </div>
+          <div class="form-group">
+            <label>Badge</label>
+            <input name="badge" type="text" class="input" placeholder="New / Bestseller" />
+          </div>
+          <div class="form-group full">
+            <label>Tagline</label>
+            <input name="tagline" type="text" class="input" placeholder="Short 1-line highlight" />
+          </div>
+          <div class="form-group full">
+            <label>Image Path or URL</label>
+            <input name="image_url" type="text" class="input" value="/static/images/products/nova-gan-charger.svg" />
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea name="description" rows="2" class="input" placeholder="Full product description"></textarea>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:14px;">+ Add Product to Store</button>
+      </form>
+    </div>
+
+  {% elif active_tab == 'coupons' %}
+    <div class="panel">
+      <h2 style="margin:0 0 14px;font-size:1.15rem;">Active Promo Codes</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Type</th>
+              <th>Value</th>
+              <th>Min Order</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in coupons %}
+              <tr>
+                <td class="mono" style="font-weight:800;">{{ c.code }}</td>
+                <td>{{ c.discount_type }}</td>
+                <td>{{ c.discount_value }}{{ '%' if c.discount_type == 'percent' else '' }}</td>
+                <td>₹{{ c.min_order }}</td>
+                <td>{{ c.description }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% elif active_tab == 'setup' %}
+    <div style="display:grid;gap:22px;">
+      <div class="panel">
+        <h2 style="margin:0 0 10px;font-size:1.15rem;">PayLoom Dashboard Quick-Copy URLs</h2>
+        <p style="margin:0 0 16px;color:var(--text-muted);font-size:0.88rem;">
+          Paste these URLs into your PayLoom Merchant Dashboard under <strong>Developer / Integration Settings</strong>.
+        </p>
+
+        <div style="display:grid;gap:12px;margin-bottom:18px;">
+          {% for label, val in [
+            ('Success Redirect URL', setup_urls.success_url),
+            ('Cancel Redirect URL', setup_urls.cancel_url),
+            ('Webhook URL (Production)', setup_urls.webhook_url)
+          ] %}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--surface-alt);border-radius:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:0.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">{{ label }}</div>
+                <div class="mono" style="font-size:0.9rem;font-weight:700;">{{ val }}</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.PayLoomStore.copyText('{{ val }}', '{{ label }}')">Copy</button>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <span class="status-badge {{ 'status-approved' if has_public_key else 'status-failed' }}">
+            {{ '✓ PAYLOOM_PUBLIC_KEY Loaded' if has_public_key else '✕ PAYLOOM_PUBLIC_KEY Missing' }}
+          </span>
+          <span class="status-badge {{ 'status-approved' if has_signing_key else 'status-pending' }}">
+            {{ '✓ PAYLOOM_SIGNING_KEY Loaded' if has_signing_key else '○ PAYLOOM_SIGNING_KEY Optional (Local)' }}
+          </span>
+          <span class="status-badge status-info">
+            Mode: {{ 'LIVE (pk_live_)' if live_mode else 'TEST / SANDBOX' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 style="margin:0 0 14px;font-size:1.15rem;">Recent Webhook Deliveries</h2>
+        {% if webhooks %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Order / Ref</th>
+                  <th>Signature</th>
+                  <th>Status</th>
+                  <th>Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for w in webhooks %}
+                  <tr>
+                    <td style="font-size:0.78rem;color:var(--text-muted);">{{ w.created_at }}</td>
+                    <td class="mono" style="font-weight:700;">{{ w.event }}</td>
+                    <td class="mono" style="font-size:0.8rem;">{{ w.order_id or w.reference_code or '—' }}</td>
+                    <td>
+                      <span class="status-badge {{ 'status-approved' if w.signature_valid else 'status-failed' }}">
+                        {{ 'Valid' if w.signature_valid else 'Invalid' }}
+                      </span>
+                    </td>
+                    <td><strong>{{ w.http_status }}</strong></td>
+                    <td>{{ w.summary }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;">No webhooks received yet. Send a Test Ping from your PayLoom Dashboard when hosted on a public HTTPS domain.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

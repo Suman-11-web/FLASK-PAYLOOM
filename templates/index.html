@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-card">
+      <div>
+        <div class="hero-pill">
+          <span>●</span>
+          <span>{{ 'LIVE PAYLOOM GATEWAY' if live_mode else 'PAYLOOM UPI READY' }}</span>
+        </div>
+        <h1>Full-Stack Flask Store with Instant PayLoom UPI Checkout.</h1>
+        <p>
+          Clone, paste your PayLoom API key in <code>.env</code>, and accept zero-fee UPI payments with
+          automatic UTR capture, verified receipts, order tracking, and a merchant admin dashboard.
+        </p>
+        <div class="hero-cta">
+          {% if products and products[0].slug == 'payloom-live-test-pass' %}
+            <button type="button" class="btn btn-primary btn-lg" data-quick-buy="{{ products[0].id }}">
+              ⚡ Test ₹1 Live UPI Now
+            </button>
+          {% endif %}
+          <a href="#catalog" class="btn btn-outline btn-lg" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.22);">
+            Explore Catalog
+          </a>
+        </div>
+        <div class="hero-metrics">
+          <div>
+            <strong>0% MDR</strong>
+            <span>Direct-to-bank UPI</span>
+          </div>
+          <div>
+            <strong>Auto UTR</strong>
+            <span>Instant receipt & sender</span>
+          </div>
+          <div>
+            <strong>1-Click</strong>
+            <span>Admin + Webhook ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img src="/static/images/products/payloom-live-test-pass.svg" alt="PayLoom Live UPI Checkout Preview" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="catalog" class="container">
+  <div class="section-header">
+    <div>
+      <h2>Featured Tech &amp; Test Catalog</h2>
+      <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">
+        {% if search_q %}
+          Showing results for "<strong>{{ search_q }}</strong>" · <a href="{{ url_for('home') }}" style="color:var(--primary);font-weight:600;">Clear search</a>
+        {% else %}
+          Add items to cart with promo codes or click <strong>Quick Buy</strong> for instant PayLoom UPI checkout.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="category-pills">
+      <a href="{{ url_for('home') }}" class="pill {{ 'active' if selected_category == 'All' else '' }}">All</a>
+      {% for cat in categories %}
+        <a href="{{ url_for('home', category=cat) }}" class="pill {{ 'active' if selected_category == cat else '' }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if products %}
+    <div class="product-grid">
+      {% for p in products %}
+        <article class="product-card">
+          <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-thumb">
+            <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
+            {% if p.badge %}
+              <span class="product-badge {{ 'live-test' if p.slug == 'payloom-live-test-pass' else '' }}">{{ p.badge }}</span>
+            {% endif %}
+          </a>
+          <div class="product-body">
+            <div class="product-meta">
+              <span>{{ p.category }}</span>
+              <span>★ {{ "%.1f"|format(p.rating) }} ({{ p.review_count }})</span>
+            </div>
+            <a href="{{ url_for('product_detail', slug=p.slug) }}">
+              <h3 class="product-title">{{ p.name }}</h3>
+            </a>
+            <p class="product-tagline">{{ p.tagline }}</p>
+            <div class="price-row">
+              <span class="price-now">₹{{ "{:,}".format(p.price) }}</span>
+              {% if p.compare_at_price > p.price %}
+                <span class="price-mrp">₹{{ "{:,}".format(p.compare_at_price) }}</span>
+                <span class="price-save">{{ p.discount_pct }}% OFF</span>
+              {% endif %}
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-add-cart="{{ p.id }}" {{ 'disabled' if p.stock <= 0 else '' }}>
+                {{ 'Out of Stock' if p.stock <= 0 else '+ Add to Cart' }}
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-buy="{{ p.id }}" {{ 'disabled' if p.stock <= 0 else '' }}>
+                Quick Buy
+              </button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel" style="text-align:center;padding:48px 20px;">
+      <h3 style="margin:0 0 8px;">No matching products found</h3>
+      <p style="color:var(--text-muted);margin:0 0 18px;">Try another keyword or clear your category filter.</p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Reset Filters</a>
+    </div>
+  {% endif %}
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>⚡ Instant UPI Pop-Up</h3>
+      <p>Works with GPay, PhonePe, Paytm, and QR scan via PayLoom's drop-in <code>payment.js</code> SDK.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🔐 Dual Sync + HMAC Webhooks</h3>
+      <p>Captures UTR &amp; payer details via <code>onPaid</code> callback and verifies signed <code>X-PayLoom-Signature</code> webhooks.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🧾 Printable Receipts &amp; Tracking</h3>
+      <p>Automatic redirect to <code>/p/success</code> with UTR, verified sender, itemized invoice, and live order tracking.</p>
+    </div>
+    <div class="feature-card">
+      <h3>🛠️ Built-in Merchant Admin</h3>
+      <p>Manage orders, update fulfillment stages, add products, and inspect live webhook logs at <a href="{{ url_for('admin_dashboard') }}" style="color:var(--primary);font-weight:700;">/admin</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

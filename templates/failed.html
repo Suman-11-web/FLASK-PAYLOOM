@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Payment Not Completed — {{ store_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="receipt-shell" style="max-width:540px;">
+    <div class="panel" style="text-align:center;padding:36px 28px;">
+      <div class="receipt-icon err">✕</div>
+      <h1 style="margin:0 0 8px;font-size:1.55rem;">Payment Cancelled or Incomplete</h1>
+      <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.94rem;">
+        {{ reason or "No money was charged by the store. You can safely retry your UPI checkout or return to the catalog." }}
+      </p>
+      {% if order_id %}
+        <div style="margin-bottom:20px;font-size:0.84rem;color:var(--text-muted);">
+          Order Reference: <strong class="mono" style="color:var(--text);">{{ order_id }}</strong>
+        </div>
+      {% endif %}
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('checkout_page') }}" class="btn btn-primary">Retry Checkout</a>
+        <a href="{{ url_for('home') }}" class="btn btn-outline">Back to Store</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
